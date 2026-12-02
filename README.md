@@ -18,7 +18,7 @@ and interactive image comparison.
 ![Status](https://img.shields.io/badge/Status-In_Development-orange)
 ![Phase](https://img.shields.io/badge/Phase_1-Completed-success)
 
-[Live Demo](YOUR_VERCEL_URL) ·
+[Live Demo](https://ai-headshot-generator-amber.vercel.app/) ·
 [Features](#key-features) ·
 [Architecture](#application-architecture) ·
 [Installation](#getting-started)
