@@ -45,14 +45,25 @@ export default function App() {
   const [generationRequest, setGenerationRequest] =
     useState(null);
 
+  
   const hasImage = Boolean(
-    upload.file && upload.previewUrl
+    upload.file &&
+    upload.previewUrl
+  );
+
+  const hasUploadedImage = Boolean(
+    hasImage &&
+    upload.isUploaded &&
+    upload.cloudImage?.imageUrl &&
+    upload.cloudImage?.publicId
   );
 
   const hasValidRequest = Boolean(
-    hasImage &&
+    hasUploadedImage &&
     generationRequest &&
-    generationRequest.image === upload.file
+    generationRequest.image === upload.file &&
+    generationRequest.cloudImage?.publicId ===
+      upload.cloudImage?.publicId
   );
 
   const hasResult = Boolean(
@@ -60,6 +71,7 @@ export default function App() {
     generator.status === "success" &&
     generator.result
   );
+
 
   // Invalidate an old result before accepting a new request.
   const handleGenerationRequest = (request) => {
@@ -105,10 +117,11 @@ export default function App() {
               />
 
               {/* Customization page */}
+              
               <Route
                 path="/customize"
                 element={
-                  hasImage ? (
+                  hasUploadedImage ? (
                     <CustomizePage
                       upload={upload}
                       customization={customization}
@@ -122,7 +135,6 @@ export default function App() {
                 }
               />
 
-              {/* Generation page */}
               <Route
                 path="/generation"
                 element={
@@ -133,14 +145,17 @@ export default function App() {
                     />
                   ) : (
                     <Navigate
-                      to={hasImage ? "/customize" : "/upload"}
+                      to={
+                        hasUploadedImage
+                          ? "/customize"
+                          : "/upload"
+                      }
                       replace
                     />
                   )
                 }
               />
 
-              {/* Results page */}
               <Route
                 path="/results"
                 element={
@@ -150,16 +165,23 @@ export default function App() {
                       customization={customization}
                       generator={generator}
                       generationRequest={generationRequest}
-                      setGenerationRequest={setGenerationRequest}
+                      setGenerationRequest={
+                        setGenerationRequest
+                      }
                     />
                   ) : (
                     <Navigate
-                      to={hasImage ? "/customize" : "/upload"}
+                      to={
+                        hasUploadedImage
+                          ? "/customize"
+                          : "/upload"
+                      }
                       replace
                     />
                   )
                 }
               />
+
 
               {/* Fallback route */}
               <Route

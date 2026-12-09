@@ -1,128 +1,318 @@
-import { useEffect, useRef, useState } from "react";
 
-const DB_NAME = "ai-headshot-generator";
-const STORE_NAME = "uploads";
-const IMAGE_KEY = "current-image";
+import {
+  useState,
+  useReducer,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
 
-function revokePreviewUrl(previewUrlRef) {
-  if (!previewUrlRef.current) return;
+import env from "../config/env";
 
-  URL.revokeObjectURL(previewUrlRef.current);
-  previewUrlRef.current = null;
-}
+import {
+  uploadImage,
+} from "../services/imageUploadService";
 
-function openImageDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
+import {
+  getApiErrorMessage,
+  isRequestCancelled,
+} from "../utils/apiError";
 
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE_NAME);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+const allowedTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
-async function readStoredImage() {
-  const database = await openImageDatabase();
+const initialUploadState = {
+  status: "idle",
+  progress: 0,
+  cloudImage: null,
+  uploadError: null,
+};
 
-  return new Promise((resolve, reject) => {
-    const request = database
-      .transaction(STORE_NAME, "readonly")
-      .objectStore(STORE_NAME)
-      .get(IMAGE_KEY);
+function uploadReducer(state, action) {
+  switch (action.type) {
+    case "READY":
+      return {
+        ...initialUploadState,
+        status: "ready",
+      };
 
-    request.onsuccess = () => resolve(request.result || null);
-    request.onerror = () => reject(request.error);
-  });
-}
+    case "START":
+      return {
+        ...initialUploadState,
+        status: "uploading",
+      };
 
-async function saveStoredImage(file) {
-  const database = await openImageDatabase();
+    case "PROGRESS":
+      return {
+        ...state,
+        progress: action.payload,
+        status:
+          action.payload === 100
+            ? "processing"
+            : "uploading",
+      };
 
-  return new Promise((resolve, reject) => {
-    const request = database
-      .transaction(STORE_NAME, "readwrite")
-      .objectStore(STORE_NAME)
-      .put(file, IMAGE_KEY);
+    case "SUCCESS":
+      return {
+        ...state,
+        status: "success",
+        progress: 100,
+        cloudImage: action.payload,
+        uploadError: null,
+      };
 
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
-}
+    case "ERROR":
+      return {
+        ...state,
+        status: "failed",
+        uploadError: action.payload,
+      };
 
-async function removeStoredImage() {
-  const database = await openImageDatabase();
+    case "CANCEL":
+      return {
+        ...state,
+        status: "cancelled",
+        uploadError: null,
+      };
 
-  return new Promise((resolve, reject) => {
-    const request = database
-      .transaction(STORE_NAME, "readwrite")
-      .objectStore(STORE_NAME)
-      .delete(IMAGE_KEY);
+    case "RESET":
+      return initialUploadState;
 
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
+    default:
+      return state;
+  }
 }
 
 export default function useImageUpload() {
   const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+
+  const [previewUrl, setPreviewUrl] =
+    useState(null);
+
   const [error, setError] = useState(null);
-  const hydratedRef = useRef(false);
-  const previewUrlRef = useRef(null);
 
-  useEffect(() => {
-    let mounted = true;
+  const [uploadState, dispatch] = useReducer(
+    uploadReducer,
+    initialUploadState
+  );
 
-    readStoredImage()
-      .then((storedFile) => {
-        if (mounted && storedFile) {
-          setFile(storedFile);
-          const objectUrl = URL.createObjectURL(storedFile);
-          previewUrlRef.current = objectUrl;
-          setPreviewUrl(objectUrl);
+  const controllerRef = useRef(null);
+  const selectedFileRef = useRef(null);
+  const uploadedAssetRef = useRef(null);
+
+    // Clean up the previous preview URL when
+    // the image changes or the hook unmounts.
+    useEffect(() => {
+      return () => {
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
         }
-      })
-      .catch(() => {
-        if (mounted) setError("Unable to restore your previous image.");
-      })
-      .finally(() => {
-        hydratedRef.current = true;
-      });
+      };
+    }, [previewUrl]);
 
+  // Abort pending requests when the hook unmounts.
+  useEffect(() => {
     return () => {
-      mounted = false;
-      revokePreviewUrl(previewUrlRef);
+      const controller = controllerRef.current;
+
+      controllerRef.current = null;
+
+      controller?.abort();
     };
   }, []);
 
-  const selectImage = (selectedFile) => {
-    revokePreviewUrl(previewUrlRef);
+  // Cancel and invalidate an active request.
+  const abortActiveUpload = useCallback(() => {
+    const controller = controllerRef.current;
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-    previewUrlRef.current = objectUrl;
-    setFile(selectedFile);
-    setPreviewUrl(objectUrl);
-    setError(null);
-    saveStoredImage(selectedFile).catch(() => {
-      setError("The image was selected but could not be saved locally.");
-    });
-  };
+    controllerRef.current = null;
 
-  const removeImage = () => {
-    revokePreviewUrl(previewUrlRef);
+    controller?.abort();
+  }, []);
+
+  // Select and validate a local image.
+  
+  const selectImage = useCallback(
+    (selectedFile) => {
+      if (!selectedFile) {
+        setError("Please select an image.");
+        return false;
+      }
+
+      if (!allowedTypes.includes(selectedFile.type)) {
+        setError(
+          "Only JPG, PNG and WebP images are allowed."
+        );
+        return false;
+      }
+
+      if (!selectedFile.size) {
+        setError("The selected image is empty.");
+        return false;
+      }
+
+      if (selectedFile.size > env.maxFileSize) {
+        setError(
+          "Image size must not exceed 10 MB."
+        );
+        return false;
+      }
+
+      // Create the local preview URL.
+      const objectUrl = URL.createObjectURL(selectedFile);
+
+      // Cancel any existing upload.
+      abortActiveUpload();
+
+      selectedFileRef.current = selectedFile;
+      uploadedAssetRef.current = null;
+
+      // React batches these state updates.
+      setFile(selectedFile);
+      setPreviewUrl(objectUrl);
+      setError(null);
+
+      dispatch({ type: "READY" });
+
+      return true;
+    },
+    [abortActiveUpload]
+  );
+
+
+  // Remove the current image.
+  const removeImage = useCallback(() => {
+    abortActiveUpload();
+
+    selectedFileRef.current = null;
+    uploadedAssetRef.current = null;
 
     setFile(null);
     setPreviewUrl(null);
     setError(null);
 
-    if (hydratedRef.current) {
-      removeStoredImage().catch(() => {
-        setError("Unable to remove the saved image.");
-      });
+    dispatch({ type: "RESET" });
+  }, [abortActiveUpload]);
+
+  // Upload the selected image to Express.
+  const startUpload = useCallback(async () => {
+    const selectedFile = selectedFileRef.current;
+
+    if (!selectedFile) {
+      setError("Please select an image first.");
+      return null;
     }
-  };
+
+    // Reuse the existing cloud asset.
+    if (uploadedAssetRef.current) {
+      return uploadedAssetRef.current;
+    }
+
+    // Prevent duplicate concurrent uploads.
+    if (controllerRef.current) {
+      return null;
+    }
+
+    const controller = new AbortController();
+
+    controllerRef.current = controller;
+
+    setError(null);
+
+    dispatch({ type: "START" });
+
+    try {
+      const result = await uploadImage(
+        selectedFile,
+        {
+          signal: controller.signal,
+
+          onProgress: (progress) => {
+            if (
+              controllerRef.current !== controller
+            ) {
+              return;
+            }
+
+            dispatch({
+              type: "PROGRESS",
+              payload: progress,
+            });
+          },
+        }
+      );
+
+      // Ignore stale responses.
+      if (
+        controllerRef.current !== controller ||
+        selectedFileRef.current !== selectedFile
+      ) {
+        return null;
+      }
+
+      uploadedAssetRef.current = result;
+
+      dispatch({
+        type: "SUCCESS",
+        payload: result,
+      });
+
+      return result;
+
+    } catch (uploadError) {
+      if (
+        controllerRef.current !== controller
+      ) {
+        return null;
+      }
+
+      if (isRequestCancelled(uploadError)) {
+        dispatch({ type: "CANCEL" });
+      } else {
+        dispatch({
+          type: "ERROR",
+          payload:
+            getApiErrorMessage(uploadError),
+        });
+      }
+
+      return null;
+
+    } finally {
+      if (
+        controllerRef.current === controller
+      ) {
+        controllerRef.current = null;
+      }
+    }
+  }, []);
+
+  // Cancel the current request.
+  const cancelUpload = useCallback(() => {
+    if (!controllerRef.current) {
+      return;
+    }
+
+    abortActiveUpload();
+
+    dispatch({ type: "CANCEL" });
+  }, [abortActiveUpload]);
+
+  // Retry using the existing selected file.
+  const retryUpload = useCallback(() => {
+    return startUpload();
+  }, [startUpload]);
+
+  const isUploading =
+    uploadState.status === "uploading" ||
+    uploadState.status === "processing";
+
+  const isUploaded =
+    uploadState.status === "success" &&
+    Boolean(uploadState.cloudImage);
 
   return {
     file,
@@ -131,5 +321,14 @@ export default function useImageUpload() {
     setError,
     selectImage,
     removeImage,
+
+    ...uploadState,
+
+    isUploading,
+    isUploaded,
+
+    startUpload,
+    cancelUpload,
+    retryUpload,
   };
 }

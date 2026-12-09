@@ -11,16 +11,31 @@ export default function CustomizePage({
 }) {
   const navigate = useNavigate();
 
+  
   const handleGenerate = (preferences) => {
-    if (!upload.file) return;
+    if (
+      !upload.file ||
+      !upload.isUploaded ||
+      !upload.cloudImage
+    ) {
+      return;
+    }
 
     setGenerationRequest({
       image: upload.file,
-      preferences: { ...preferences },
+
+      cloudImage: {
+        ...upload.cloudImage,
+      },
+
+      preferences: {
+        ...preferences,
+      },
     });
 
     navigate("/generation");
   };
+
 
   return (
     <>
