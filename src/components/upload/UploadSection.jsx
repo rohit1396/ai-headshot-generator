@@ -1,7 +1,14 @@
+import UploadProgress from "./UploadProgress";
+import UploadError from "./UploadError";
 
 import {
-    ArrowRight,
-    CheckCircle2,
+  CheckCircle2,
+  ArrowRight,
+  LoaderCircle,
+} from "lucide-react";
+
+
+import {
     AlertCircle,
     ShieldCheck,
   } from "lucide-react";
@@ -30,6 +37,17 @@ import {
       setError,
       selectImage,
       removeImage,
+    
+      status,
+      progress,
+      uploadError,
+      isUploading,
+      isUploaded,
+      cloudImage,
+    
+      startUpload,
+      cancelUpload,
+      retryUpload,
     } = upload;
   
     const handleSelect = (selectedFile) => {
@@ -83,6 +101,79 @@ import {
             error={error}
           />
         )}
+
+        
+        {isUploading && (
+          <UploadProgress
+            status={status}
+            progress={progress}
+            onCancel={cancelUpload}
+          />
+        )}
+
+        {(status === "failed" ||
+          status === "cancelled") && (
+          <UploadError
+            status={status}
+            error={uploadError}
+            onRetry={retryUpload}
+          />
+        )}
+
+        {isUploaded && (
+          <div
+            role="status"
+            className="flex items-center gap-3
+              rounded-xl border border-green-200
+              bg-green-50 p-4"
+          >
+            <CheckCircle2
+              size={24}
+              aria-hidden="true"
+              className="text-green-600"
+            />
+
+            <div>
+              <p className="font-semibold text-green-800">
+                Image uploaded successfully
+              </p>
+
+                {isUploaded && cloudImage && (
+                  <div className="mt-4">
+                    <p className="mb-2 text-sm font-medium">
+                      Cloudinary preview
+                    </p>
+
+                    <img
+                      src={
+                        cloudImage.optimizedUrl ||
+                        cloudImage.imageUrl
+                      }
+                      alt="Uploaded image from cloud storage"
+                      width={160}
+                      height={160}
+                      className="h-40 w-40 rounded-xl object-cover"
+                    />
+
+                    <a
+                      href={cloudImage.imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-block text-sm
+                        text-blue-600 hover:underline"
+                    >
+                      View original cloud image
+                    </a>
+                  </div>
+                )}
+
+              <p className="text-sm text-green-700">
+                Your image is ready for customization.
+              </p>
+            </div>
+          </div>
+        )}
+
   
         {error && (
           <div
@@ -118,23 +209,73 @@ import {
           </ul>
         </div>
 
-        <button
-          type="button"
-          disabled={!file || !previewUrl}
-          onClick={onContinue}
-          className="mt-6 flex w-full items-center justify-center gap-2
-            rounded-xl bg-violet-600 px-6 py-4 font-semibold
-            text-white transition hover:bg-violet-700
-            disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Customize your headshot
-          <ArrowRight size={18} />
-        </button>
+        
+        <div className="mt-6 space-y-3">
+          {!isUploaded && (
+            <button
+              type="button"
+              onClick={startUpload}
+              disabled={
+                !file ||
+                !previewUrl ||
+                isUploading
+              }
+              className="flex w-full items-center
+                justify-center gap-2 rounded-xl
+                bg-blue-600 px-6 py-3
+                font-semibold text-white
+                hover:bg-blue-700
+                disabled:cursor-not-allowed
+                disabled:opacity-50"
+            >
+              {isUploading ? (
+                <>
+                  <LoaderCircle
+                    size={20}
+                    aria-hidden="true"
+                    className="animate-spin
+                      motion-reduce:animate-none"
+                  />
 
-        <p className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-500">
-          <ShieldCheck size={15} />
-          Your photo stays in your browser.
-        </p>
+                  {status === "processing"
+                    ? "Saving image..."
+                    : "Uploading..."}
+                </>
+              ) : (
+                "Upload image"
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onContinue}
+            disabled={!isUploaded}
+            className="flex w-full items-center
+              justify-center gap-2 rounded-xl
+              bg-gray-900 px-6 py-3
+              font-semibold text-white
+              hover:bg-gray-800
+              disabled:cursor-not-allowed
+              disabled:opacity-50"
+          >
+            Continue to customization
+
+            <ArrowRight
+              size={20}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+
+        <p className="text-sm text-gray-500">
+        Your selected image stays on your device until
+        you choose to upload it. Uploaded test images
+        are stored in Cloudinary and may be accessible
+        through public delivery URLs. Use non-sensitive
+        sample images during development.
+      </p>
       </section>
     );
   }

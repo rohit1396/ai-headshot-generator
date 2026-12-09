@@ -13,11 +13,19 @@ export default function ResultsPage({
 }) {
   const navigate = useNavigate();
 
+  
   const handleRegenerate = () => {
-    if (!generationRequest) return;
+    if (!generationRequest) {
+      return;
+    }
 
     const nextRequest = {
-      image: generationRequest.image,
+      ...generationRequest,
+
+      cloudImage: {
+        ...generationRequest.cloudImage,
+      },
+
       preferences: {
         ...generationRequest.preferences,
       },
@@ -27,8 +35,11 @@ export default function ResultsPage({
 
     setGenerationRequest(nextRequest);
 
-    navigate("/generation", { replace: true });
+    navigate("/generation", {
+      replace: true,
+    });
   };
+
 
   const handleEditPreferences = () => {
     navigate("/customize");
