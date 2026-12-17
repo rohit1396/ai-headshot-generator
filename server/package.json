@@ -7,17 +7,21 @@
     "test": "node --test",
     "test:watch": "node --test --watch",
     "test:prompt": "node tests/prompt.test.js",
+    "test:fal": "node scripts/testFal.js",
     "cloudinary:ping": "node scripts/testConnection.js",
     "cloudinary:upload": "node scripts/testUpload.js",
     "cloudinary:delete": "node scripts/testDelete.js",
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@fal-ai/client": "^1.11.0",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -29,6 +33,9 @@
     "multer": "^2.5.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "nodemon": "^3.1.14"
   }
 }

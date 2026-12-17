@@ -8,7 +8,9 @@ import {
     const image = await uploadImage(
       req.file.buffer,
       {
-        asset_folder: "headshot-ai/testing",
+        // Uploads from the application are reference/original images.
+        // Keep test-only scripts in the separate testing folder.
+        folder: "headshot-ai/originals",
       }
     );
   
@@ -26,4 +28,3 @@ import {
       },
     });
   }
-  

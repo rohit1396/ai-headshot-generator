@@ -12,6 +12,8 @@ import AppError from "./utils/AppError.js";
 import errorHandler from "./middleware/error.middleware.js";
 import notFound from "./middleware/notFound.middleware.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
+import generationRoutes from
+  "./routes/generation.routes.js";
 
 const app = express();
 
@@ -66,6 +68,12 @@ app.use(
 // Parse JSON request bodies.
 app.use(express.json({ limit: "100kb" }));
 
+// Register generation routes.
+app.use(
+  "/api/v1/generations",
+  generationRoutes
+);
+
 // Parse URL-encoded request bodies.
 app.use(
   express.urlencoded({
@@ -97,6 +105,7 @@ app.use("/api/v1", (req, res, next) => {
 
 // Register versioned API routes.
 app.use("/api/v1", apiRoutes);
+
 
 // Handle unknown routes.
 app.use(notFound);

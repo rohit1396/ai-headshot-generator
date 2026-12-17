@@ -19,7 +19,7 @@ async function testUpload() {
     filePath,
     {
       resource_type: "image",
-      asset_folder: "headshot-ai/testing",
+      folder: "headshot-ai/testing",
       public_id: `test-${randomUUID()}`,
       overwrite: false,
       tags: ["headshot-ai", "testing"],
