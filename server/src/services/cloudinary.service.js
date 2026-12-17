@@ -15,7 +15,7 @@ export function uploadImage(
       cloudinary.uploader.upload_stream(
         {
           resource_type: "image",
-          asset_folder: "headshot-ai/testing",
+          folder: "headshot-ai/testing",
           public_id: randomUUID(),
           overwrite: false,
           timeout: 30000,
@@ -110,9 +110,10 @@ export async function getOriginalImage(publicId) {
       }
     );
 
-    if (
-      asset.asset_folder !== "headshot-ai/originals"
-    ) {
+    const assetFolder =
+    asset.asset_folder ?? asset.folder ?? "";
+
+    if (assetFolder !== "headshot-ai/originals") {
       const error = new Error(
         "The requested image is not an original upload."
       );
@@ -193,7 +194,7 @@ export async function storeGeneratedImage(imageUrl) {
       {
         resource_type: "image",
 
-        asset_folder: "headshot-ai/generated",
+        folder: "headshot-ai/generated",
 
         public_id: `generated-${randomUUID()}`,
 

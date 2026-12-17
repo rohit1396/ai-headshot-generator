@@ -6,7 +6,9 @@ async function main() {
   const publicId = process.argv[2];
 
   if (!publicId) {
-    throw new Error("Please provide a public ID.");
+    throw new Error(
+      "Please provide the complete Cloudinary public ID, including its folder."
+    );
   }
 
   try {
