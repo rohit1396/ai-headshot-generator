@@ -1,6 +1,10 @@
 
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+
 import { CheckCircle2 } from "lucide-react";
 
 import ProgressStepper from "../components/layout/ProgressStepper";
@@ -8,7 +12,6 @@ import GenerationProgress from "../components/generation/GenerationProgress";
 import GenerationError from "../components/generation/GenerationError";
 
 export default function GenerationPage({
-  generationRequest,
   generator,
 }) {
   const navigate = useNavigate();
@@ -19,45 +22,47 @@ export default function GenerationPage({
     message,
     error,
     result,
-    startGeneration,
+    elapsedSeconds,
     cancelGeneration,
     retryGeneration,
     resetGeneration,
   } = generator;
 
-  // Start generation when the page mounts.
-  useEffect(() => {
-    startGeneration(generationRequest);
-
-    return () => {
-      cancelGeneration();
-    };
-  }, [startGeneration, generationRequest, cancelGeneration]);
-
-  // Navigate to results after successful generation.
+  // Navigate only after a successful API response.
   useEffect(() => {
     if (status === "success" && result) {
-      navigate("/results", { replace: true });
+      navigate("/results", {
+        replace: true,
+      });
     }
   }, [status, result, navigate]);
 
-  const handleBack = () => {
+  function handleBack() {
     resetGeneration();
 
     navigate("/customize");
-  };
+  }
+
+  // Direct navigation must not trigger paid generation.
+  if (status === "idle") {
+    return (
+      <Navigate
+        to="/customize"
+        replace
+      />
+    );
+  }
 
   return (
     <>
       <ProgressStepper currentStep="results" />
 
       <section className="mx-auto max-w-2xl pb-16 pt-4">
-
-        {(status === "idle" ||
-          status === "processing") && (
+        {status === "processing" && (
           <GenerationProgress
             progress={progress}
             message={message}
+            elapsedSeconds={elapsedSeconds}
             onCancel={cancelGeneration}
           />
         )}
@@ -75,8 +80,7 @@ export default function GenerationPage({
         {status === "success" && result && (
           <div
             role="status"
-            className="rounded-2xl border border-gray-200
-              bg-white p-10 text-center"
+            className="rounded-2xl border border-gray-200 bg-white p-10 text-center"
           >
             <CheckCircle2
               size={48}

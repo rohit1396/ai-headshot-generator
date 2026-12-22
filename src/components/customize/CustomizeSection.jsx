@@ -1,4 +1,9 @@
-import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  RotateCcw,
+  Sparkles,
+  LoaderCircle,
+} from "lucide-react";
 
 import BackgroundSelector from "./BackgroundSelector";
 import ProfessionSelector from "./ProfessionSelector";
@@ -6,7 +11,7 @@ import StyleCustomizer from "./StyleCustomizer";
 import { backgrounds, lightingOptions, outfits } from "../../data/customizationOptions";
 import { professions } from "../../data/professions";
 
-export default function CustomizeSection({ customization, onBack, onGenerate }) {
+export default function CustomizeSection({ customization, onBack, onGenerate, isGenerating = false, canGenerate = false }) {
   const {
     preferences,
     selectProfession,
@@ -73,18 +78,43 @@ export default function CustomizeSection({ customization, onBack, onGenerate }) 
           <p className="mt-1 text-sm text-gray-500">{summary.join(" · ")}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onGenerate({ ...preferences })}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-3.5 font-semibold text-white transition hover:bg-black"
-        >
-          <Sparkles size={18} />
-          Generate my headshot
-        </button>
+        
+          <button
+            type="button"
+            onClick={() => onGenerate({ ...preferences })}
+            disabled={
+              isGenerating ||
+              !canGenerate ||
+              !preferences.profession
+            }
+            className="mt-5 flex w-full items-center
+              justify-center gap-2 rounded-xl bg-gray-950
+              px-4 py-3.5 font-semibold text-white
+              transition hover:bg-black
+              disabled:cursor-not-allowed
+              disabled:opacity-50"
+          >
+            {isGenerating ? (
+              <LoaderCircle
+                size={18}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <Sparkles size={18} aria-hidden="true" />
+            )}
 
-        <p className="mt-3 text-center text-xs text-gray-400">
-          Interactive prototype with illustrative profession images.
-        </p>
+            {isGenerating
+              ? "Generation in progress..."
+              : "Generate my headshot"}
+          </button>
+
+
+          <p className="mt-3 text-center text-xs text-gray-400">
+            Your headshot will be generated using your
+            uploaded photo and selected preferences.
+            Profession previews are illustrative.
+          </p>
       </div>
 
       <button

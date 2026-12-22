@@ -1,69 +1,88 @@
 
-import { useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 
 import ProgressStepper from "../components/layout/ProgressStepper";
+
 import HeadshotResult from "../components/results/HeadshotResult";
 
 export default function ResultsPage({
-  upload,
-  customization,
   generator,
-  generationRequest,
-  setGenerationRequest,
+  onStartOver,
 }) {
   const navigate = useNavigate();
 
-  
-  const handleRegenerate = () => {
-    if (!generationRequest) {
+  const {
+    status,
+    result,
+    isGenerating,
+    retryGeneration,
+  } = generator;
+
+  // Redirect to the progress or error screen.
+  if (
+    status === "processing" ||
+    status === "failed" ||
+    status === "cancelled"
+  ) {
+    return (
+      <Navigate to="/generation" replace />
+    );
+  }
+
+  // Prevent direct access without a valid result.
+  if (
+    status !== "success" ||
+    !result?.original?.imageUrl ||
+    !result?.generated?.imageUrl
+  ) {
+    return <Navigate to="/upload" replace />;
+  }
+
+  function handleRegenerate() {
+    if (isGenerating) {
       return;
     }
 
-    const nextRequest = {
-      ...generationRequest,
+    const confirmed =
+      result.isMock ||
+      window.confirm(
+        "Generate another headshot using the same " +
+        "image and preferences? This may consume AI credits."
+      );
 
-      cloudImage: {
-        ...generationRequest.cloudImage,
-      },
+    if (!confirmed) {
+      return;
+    }
 
-      preferences: {
-        ...generationRequest.preferences,
-      },
-    };
-
-    generator.resetGeneration();
-
-    setGenerationRequest(nextRequest);
+    void retryGeneration();
 
     navigate("/generation", {
       replace: true,
     });
-  };
+  }
 
-
-  const handleEditPreferences = () => {
+  function handleEditPreferences() {
     navigate("/customize");
-  };
+  }
 
-  const handleStartOver = () => {
-    generator.resetGeneration();
+  function handleStartOver() {
+    onStartOver();
 
-    upload.removeImage();
-
-    customization.resetPreferences();
-
-    setGenerationRequest(null);
-
-    navigate("/", { replace: true });
-  };
+    navigate("/upload", {
+      replace: true,
+    });
+  }
 
   return (
     <>
       <ProgressStepper currentStep="results" />
 
       <HeadshotResult
-        originalImage={upload.previewUrl}
-        result={generator.result}
+        result={result}
+        isGenerating={isGenerating}
         onRegenerate={handleRegenerate}
         onEditPreferences={handleEditPreferences}
         onStartOver={handleStartOver}

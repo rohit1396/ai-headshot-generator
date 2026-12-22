@@ -9,12 +9,34 @@ import {
 } from "../../data/customizationOptions";
 
 function getLabel(options, id) {
-  return options.find((option) => option.id === id)?.label
-    || id;
+  if (!id) {
+    return "Not available";
+  }
+
+  return (
+    options.find((option) => option.id === id)?.label ||
+    id
+  );
 }
 
 export default function ResultDetails({ result }) {
-  const { preferences, createdAt, isMock } = result;
+  const {
+    preferences = {},
+    generated = {},
+    createdAt,
+    isMock,
+    totalDurationMs,
+  } = result;
+
+  const createdDate = createdAt
+    ? new Date(createdAt)
+    : null;
+
+  const formattedDate =
+    createdDate &&
+    !Number.isNaN(createdDate.getTime())
+      ? createdDate.toLocaleString()
+      : "Not available";
 
   const details = [
     {
@@ -33,7 +55,10 @@ export default function ResultDetails({ result }) {
     },
     {
       label: "Outfit",
-      value: getLabel(outfits, preferences.outfit),
+      value: getLabel(
+        outfits,
+        preferences.outfit
+      ),
     },
     {
       label: "Lighting",
@@ -43,15 +68,40 @@ export default function ResultDetails({ result }) {
       ),
     },
     {
-      label: "Selected format",
-      value: `${preferences.aspectRatio} — ${getLabel(
-        aspectRatios,
-        preferences.aspectRatio
-      )}`,
+      label: "Selected aspect ratio",
+      value: preferences.aspectRatio
+        ? `${preferences.aspectRatio} — ${getLabel(
+            aspectRatios,
+            preferences.aspectRatio
+          )}`
+        : "Not available",
+    },
+    {
+      label: "Resolution",
+      value:
+        generated.width && generated.height
+          ? `${generated.width} × ${generated.height}`
+          : "Not available",
+    },
+    {
+      label: "Image format",
+      value:
+        generated.format?.toUpperCase() ||
+        "Not available",
+    },
+    {
+      label: "Generation time",
+      value: Number.isFinite(totalDurationMs)
+        ? `${(totalDurationMs / 1000).toFixed(1)}s`
+        : "Not available",
+    },
+    {
+      label: "Generation mode",
+      value: isMock ? "Demo" : "AI-generated",
     },
     {
       label: "Created at",
-      value: new Date(createdAt).toLocaleString(),
+      value: formattedDate,
     },
   ];
 
@@ -80,11 +130,17 @@ export default function ResultDetails({ result }) {
         ))}
       </dl>
 
+      <div className="mt-5 rounded-xl bg-gray-50
+        p-3 text-xs leading-5 text-gray-600">
+        Style preferences describe the requested
+        appearance. Actual AI results may vary.
+      </div>
+
       {isMock && (
-        <div className="mt-5 rounded-xl bg-amber-50
+        <div className="mt-3 rounded-xl bg-amber-50
           p-3 text-xs leading-5 text-amber-700">
-          Demo result. These are your requested preferences,
-          not verified properties of the sample image.
+          Demo result. No real AI generation
+          was performed.
         </div>
       )}
     </div>
