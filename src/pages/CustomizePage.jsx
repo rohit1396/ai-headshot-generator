@@ -6,44 +6,55 @@ import ProgressStepper from "../components/layout/ProgressStepper";
 
 export default function CustomizePage({
   upload,
+  generator,
   customization,
-  setGenerationRequest,
 }) {
   const navigate = useNavigate();
 
-  
   const handleGenerate = (preferences) => {
+    if (generator.isGenerating) {
+      return;
+    }
+
     if (
       !upload.file ||
       !upload.isUploaded ||
-      !upload.cloudImage
+      !upload.cloudImage?.publicId
     ) {
       return;
     }
 
-    setGenerationRequest({
-      image: upload.file,
+    if (!preferences?.profession) {
+      return;
+    }
 
-      cloudImage: {
-        ...upload.cloudImage,
-      },
+    const generationRequest = {
+      publicId: upload.cloudImage.publicId,
 
       preferences: {
         ...preferences,
       },
-    });
+    };
+
+    void generator.startGeneration(generationRequest);
 
     navigate("/generation");
   };
-
 
   return (
     <>
       <ProgressStepper currentStep="customize" />
 
       <CustomizeSection
-        previewUrl={upload.previewUrl}
         customization={customization}
+        isGenerating={generator.isGenerating}
+        canGenerate={
+          Boolean(
+            upload.file &&
+            upload.isUploaded &&
+            upload.cloudImage?.publicId
+          )
+        }
         onBack={() => navigate("/upload")}
         onGenerate={handleGenerate}
       />

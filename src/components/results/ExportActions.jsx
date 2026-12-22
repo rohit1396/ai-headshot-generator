@@ -1,96 +1,148 @@
 
+import { useState, useRef } from "react";
+
 import {
-    Download,
-    ExternalLink,
-    Copy,
-    LoaderCircle,
-  } from "lucide-react";
-  
-  import useImageExport from "../../hooks/useImageExport";
-  import { getAbsoluteImageUrl } from "../../utils/imageExport";
-  
-  export default function ExportActions({ result }) {
-    const {
-      isDownloading,
-      isCopying,
-      handleDownload,
-      handleCopyUrl,
-    } = useImageExport();
-  
-    const { imageUrl, preferences, id } = result;
-  
-    const filename = `headshot-${preferences.profession}-${id.slice(0, 8)}`;
-  
-    const absoluteUrl = getAbsoluteImageUrl(imageUrl);
-  
-    return (
-      <div className="space-y-3">
-        {/* Download */}
+  Download,
+  ExternalLink,
+  Copy,
+  Check,
+  LoaderCircle,
+} from "lucide-react";
+
+import {
+  downloadImage,
+  openImageInNewTab,
+  copyImageUrl,
+} from "../../utils/imageExport";
+
+export default function ExportActions({
+  imageUrl,
+  filename,
+}) {
+  const [downloading, setDownloading] =
+    useState(false);
+
+  const [copied, setCopied] = useState(false);
+
+  const [error, setError] = useState("");
+
+  const downloadLock = useRef(false);
+
+  async function handleDownload() {
+    if (downloadLock.current) {
+      return;
+    }
+
+    downloadLock.current = true;
+
+    setDownloading(true);
+    setError("");
+
+    try {
+      await downloadImage(imageUrl, filename);
+    } catch {
+      setError(
+        "Download failed. Try opening the image in a new tab."
+      );
+    } finally {
+      downloadLock.current = false;
+      setDownloading(false);
+    }
+  }
+
+  async function handleCopy() {
+    setError("");
+    setCopied(false);
+
+    try {
+      await copyImageUrl(imageUrl);
+
+      setCopied(true);
+    } catch {
+      setError(
+        "Unable to copy the URL. Please copy it manually."
+      );
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <button
+        type="button"
+        disabled={downloading}
+        onClick={handleDownload}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+      >
+        {downloading ? (
+          <LoaderCircle
+            size={18}
+            className="animate-spin"
+          />
+        ) : (
+          <Download size={18} />
+        )}
+
+        {downloading
+          ? "Downloading..."
+          : "Download headshot"}
+      </button>
+
+      <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
-          disabled={isDownloading}
           onClick={() =>
-            handleDownload(imageUrl, filename)
+            openImageInNewTab(imageUrl)
           }
-          className="flex w-full items-center justify-center
-            gap-2 rounded-xl bg-violet-600 px-5 py-3.5
-            font-semibold text-white transition
-            hover:bg-violet-700 disabled:cursor-not-allowed
-            disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-sm font-medium hover:bg-gray-50"
         >
-          {isDownloading ? (
-            <LoaderCircle
-              size={18}
-              className="animate-spin"
+          <ExternalLink size={16} />
+          Open image
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-sm font-medium hover:bg-gray-50"
+        >
+          {copied ? (
+            <Check
+              size={16}
+              className="text-green-600"
             />
           ) : (
-            <Download size={18} />
+            <Copy size={16} />
           )}
-  
-          {isDownloading
-            ? "Downloading..."
-            : "Download headshot"}
+
+          {copied ? "Copied!" : "Copy URL"}
         </button>
-  
-        <div className="grid grid-cols-2 gap-3">
-          {/* Open in new tab */}
-          <a
-            href={absoluteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2
-              rounded-xl border border-gray-200 px-3 py-3
-              text-sm font-medium text-gray-700
-              transition hover:bg-gray-50"
-          >
-            <ExternalLink size={16} />
-            Open image
-          </a>
-  
-          {/* Copy URL */}
-          <button
-            type="button"
-            disabled={isCopying}
-            onClick={() => handleCopyUrl(imageUrl)}
-            className="flex items-center justify-center gap-2
-              rounded-xl border border-gray-200 px-3 py-3
-              text-sm font-medium text-gray-700
-              transition hover:bg-gray-50
-              disabled:opacity-60"
-          >
-            {isCopying ? (
-              <LoaderCircle
-                size={16}
-                className="animate-spin"
-              />
-            ) : (
-              <Copy size={16} />
-            )}
-  
-            {isCopying ? "Copying..." : "Copy URL"}
-          </button>
-        </div>
       </div>
-    );
-  }
-  
+
+      {copied && (
+        <p
+          role="status"
+          className="text-center text-sm text-green-600"
+        >
+          Image URL copied to clipboard.
+        </p>
+      )}
+
+      {error && (
+        <div role="alert">
+          <p className="text-sm text-red-600">
+            {error}
+          </p>
+
+          <input
+            aria-label="Generated image URL"
+            readOnly
+            value={imageUrl}
+            onFocus={(event) =>
+              event.target.select()
+            }
+            className="mt-2 w-full rounded-lg border border-gray-200 p-2 text-xs"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
