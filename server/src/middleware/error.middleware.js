@@ -69,6 +69,10 @@ export default function errorHandler(
 
     if (statusCode < 500) {
       message = error.message;
+    } else if (
+      error.code === "GENERATION_DISABLED"
+    ) {
+      message = "Image generation is disabled.";
     }
 
     const statusCodes = {

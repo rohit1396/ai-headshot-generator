@@ -9,8 +9,6 @@ import securityConfig from
   "./config/security.config.js";
 
 import apiRoutes from "./routes/index.js";
-import generationRoutes from
-  "./routes/generation.routes.js";
 
 import AppError from "./utils/AppError.js";
 
@@ -120,11 +118,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Register generation routes.
-app.use(
-  "/api/v1/generations",
-  generationRoutes
-);
 
 // Register versioned API routes.
 app.use("/api/v1", apiRoutes);
