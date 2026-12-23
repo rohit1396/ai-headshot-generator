@@ -5,15 +5,24 @@ import helmet from "helmet";
 import morgan from "morgan";
 
 import env from "./config/env.js";
+import securityConfig from
+  "./config/security.config.js";
+
 import apiRoutes from "./routes/index.js";
+import generationRoutes from
+  "./routes/generation.routes.js";
 
 import AppError from "./utils/AppError.js";
 
-import errorHandler from "./middleware/error.middleware.js";
-import notFound from "./middleware/notFound.middleware.js";
-import { apiLimiter } from "./middleware/rateLimit.middleware.js";
-import generationRoutes from
-  "./routes/generation.routes.js";
+import errorHandler from
+  "./middleware/error.middleware.js";
+
+import notFound from
+  "./middleware/notFound.middleware.js";
+
+import {
+  apiLimiter,
+} from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 
@@ -42,7 +51,7 @@ app.use(
         return callback(null, true);
       }
 
-      callback(
+      return callback(
         new AppError(
           "Origin is not allowed by CORS",
           403
@@ -59,26 +68,46 @@ app.use(
     allowedHeaders: [
       "Content-Type",
       "Authorization",
+      "Idempotency-Key",
+    ],
+
+    exposedHeaders: [
+      "Retry-After",
+      "RateLimit",
+      "RateLimit-Policy",
     ],
 
     credentials: false,
+
+    maxAge: 600,
   })
 );
 
-// Parse JSON request bodies.
-app.use(express.json({ limit: "100kb" }));
+// Global rate limiter.
+// Health checks remain independent.
+app.use("/api/v1", (req, res, next) => {
+  if (
+    req.method === "GET" &&
+    req.path === "/health"
+  ) {
+    return next();
+  }
 
-// Register generation routes.
+  return apiLimiter(req, res, next);
+});
+
+// Parse JSON request bodies.
 app.use(
-  "/api/v1/generations",
-  generationRoutes
+  express.json({
+    limit: securityConfig.jsonLimit,
+  })
 );
 
 // Parse URL-encoded request bodies.
 app.use(
   express.urlencoded({
     extended: false,
-    limit: "100kb",
+    limit: securityConfig.jsonLimit,
   })
 );
 
@@ -91,26 +120,19 @@ app.get("/", (req, res) => {
   });
 });
 
-// Basic health checks remain independent of rate limits.
-app.use("/api/v1", (req, res, next) => {
-  if (
-    req.method === "GET" &&
-    req.path === "/health"
-  ) {
-    return next();
-  }
-
-  return apiLimiter(req, res, next);
-});
+// Register generation routes.
+app.use(
+  "/api/v1/generations",
+  generationRoutes
+);
 
 // Register versioned API routes.
 app.use("/api/v1", apiRoutes);
 
-
 // Handle unknown routes.
 app.use(notFound);
 
-// Centralized error handling must be last.
+// Centralized error handling.
 app.use(errorHandler);
 
 export default app;
