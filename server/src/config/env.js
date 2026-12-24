@@ -12,6 +12,7 @@ const requiredVariables = [
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
+  "DATABASE_URL",
 ];
 
 for (const variable of requiredVariables) {
@@ -49,6 +50,28 @@ if (!["development", "production", "test"].includes(nodeEnv)) {
   throw new Error("Invalid NODE_ENV configuration");
 }
 
+
+const databaseUrl = process.env.DATABASE_URL;
+
+try {
+  const parsedUrl = new URL(databaseUrl);
+
+  if (
+    !["postgresql:", "postgres:"].includes(
+      parsedUrl.protocol
+    )
+  ) {
+    throw new Error("Invalid database protocol");
+  }
+
+  if (!parsedUrl.hostname || parsedUrl.pathname === "/") {
+    throw new Error("Invalid database connection");
+  }
+} catch {
+  throw new Error("Invalid DATABASE_URL configuration");
+}
+
+
 const env = Object.freeze({
   nodeEnv,
   port,
@@ -65,6 +88,10 @@ const env = Object.freeze({
   enableTestUploads:
     nodeEnv === "development" &&
     process.env.ENABLE_TEST_UPLOADS === "true",
+
+  database: Object.freeze({
+    url: databaseUrl,
+  }),
 
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
