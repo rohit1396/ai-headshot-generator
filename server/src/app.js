@@ -83,16 +83,21 @@ app.use(
 
 // Global rate limiter.
 // Health checks remain independent.
+
 app.use("/api/v1", (req, res, next) => {
-  if (
+  const isHealthCheck =
     req.method === "GET" &&
-    req.path === "/health"
-  ) {
+    ["/health", "/health/ready"].includes(
+      req.path
+    );
+
+  if (isHealthCheck) {
     return next();
   }
 
   return apiLimiter(req, res, next);
 });
+
 
 // Parse JSON request bodies.
 app.use(

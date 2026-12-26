@@ -1,6 +1,9 @@
 
 import cloudinary from "../config/cloudinary.js";
 import AppError from "../utils/AppError.js";
+import {
+  checkDatabaseHealth,
+} from "../services/database.service.js";
 
 export function healthCheck(req, res) {
   return res.status(200).json({
@@ -40,4 +43,25 @@ export async function cloudinaryHealthCheck(req, res) {
       503
     );
   }
+}
+
+
+export async function getReadiness(req, res) {
+  const database = await checkDatabaseHealth();
+
+  const isReady = database.status === "healthy";
+
+  return res.status(isReady ? 200 : 503).json({
+    success: isReady,
+
+    status: isReady
+      ? "ready"
+      : "not_ready",
+
+    timestamp: new Date().toISOString(),
+
+    services: {
+      database,
+    },
+  });
 }
