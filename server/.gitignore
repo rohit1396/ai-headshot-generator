@@ -6,3 +6,4 @@ node_modules/
 
 # Generated Prisma Client
 /src/generated/prisma
+.env.test
