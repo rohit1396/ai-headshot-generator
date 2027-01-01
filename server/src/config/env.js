@@ -71,6 +71,18 @@ try {
   throw new Error("Invalid DATABASE_URL configuration");
 }
 
+const authDummyPasswordHash =
+  process.env.AUTH_DUMMY_PASSWORD_HASH;
+
+if (
+  !authDummyPasswordHash ||
+  !authDummyPasswordHash.startsWith("$argon2id$")
+) {
+  throw new Error(
+    "Missing or invalid AUTH_DUMMY_PASSWORD_HASH"
+  );
+}
+
 
 const env = Object.freeze({
   nodeEnv,
@@ -98,6 +110,10 @@ const env = Object.freeze({
     apiKey: process.env.CLOUDINARY_API_KEY,
     apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
+  
+  auth: Object.freeze({
+    dummyPasswordHash: authDummyPasswordHash,
+  }),
 });
 
 export default env;

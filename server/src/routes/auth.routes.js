@@ -3,10 +3,12 @@ import { Router } from "express";
 
 import {
   register,
+  login,
 } from "../controllers/auth.controller.js";
 
 import {
   validateRegistrationInput,
+  validateLoginInput,
 } from "../validators/auth.validator.js";
 
 import {
@@ -15,10 +17,11 @@ import {
 
 import {
   registrationRateLimiter,
+  loginRateLimiter,
 } from "../middleware/authRateLimit.middleware.js";
 
 import {
-  registrationConcurrencyLimiter,
+  authConcurrencyLimiter,
 } from "../middleware/authConcurrency.middleware.js";
 
 const router = Router();
@@ -27,8 +30,16 @@ router.post(
   "/register",
   registrationRateLimiter,
   validateBody(validateRegistrationInput),
-  registrationConcurrencyLimiter,
+  authConcurrencyLimiter,
   register
+);
+
+router.post(
+  "/login",
+  loginRateLimiter,
+  validateBody(validateLoginInput),
+  authConcurrencyLimiter,
+  login
 );
 
 export default router;

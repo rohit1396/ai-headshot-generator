@@ -29,7 +29,8 @@
     "lint:fix": "eslint . --fix",
     "db:status": "prisma migrate status",
     "test:db": "node scripts/testDatabase.js",
-    "test:integration": "node --env-file=.env.test --test --test-concurrency=1 tests/integration/*.test.js"
+    "test:integration": "node --env-file=.env.test --test --test-concurrency=1 tests/integration/*.test.js",
+    "auth:generate-dummy-hash": "node scripts/generateDummyPasswordHash.js"
   },
   "keywords": [],
   "author": "",
