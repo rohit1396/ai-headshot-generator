@@ -65,7 +65,7 @@ test("rejects invalid email addresses", () => {
 });
 
 test("rejects missing email", () => {
-  const { email, ...input } = validInput;
+  const { email: _email, ...input } = validInput;
 
   assert.throws(
     () => validateRegistrationInput(input),
@@ -74,7 +74,7 @@ test("rejects missing email", () => {
 });
 
 test("rejects missing name", () => {
-  const { name, ...input } = validInput;
+  const { name: _name, ...input } = validInput;
 
   assert.throws(
     () => validateRegistrationInput(input),
@@ -83,8 +83,7 @@ test("rejects missing name", () => {
 });
 
 test("rejects missing password", () => {
-  const { password, ...input } = validInput;
-
+  const { password: _password, ...input } = validInput;
   assert.throws(
     () => validateRegistrationInput(input),
     ZodError

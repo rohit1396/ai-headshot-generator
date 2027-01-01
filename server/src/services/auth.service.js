@@ -19,6 +19,11 @@ import {
   publicUserSelect,
 } from "../utils/user.select.js";
 
+import {
+  createTokenPair,
+  hashRefreshToken,
+} from "./token.service.js";
+
 
 /**
  * Create an authentication service.
@@ -35,6 +40,9 @@ export function createAuthService({
 
   dummyPasswordHash =
     env.auth.dummyPasswordHash,
+
+  tokenIssuer = createTokenPair,
+  refreshTokenHasher = hashRefreshToken,
 
   now = () => new Date(),
 } = {}) {
@@ -116,13 +124,13 @@ export function createAuthService({
       email,
       password,
     } = validateLoginInput(input);
-
+  
     const invalidCredentials = () =>
       new AppError(
         "Invalid email or password",
         401
       );
-
+  
     // Retrieve the minimum required credentials.
     const user = await db.user.findUnique({
       where: {
@@ -134,19 +142,17 @@ export function createAuthService({
         status: true,
       },
     });
-
-    // Perform password verification even when
-    // the requested account does not exist.
+  
+    // Verify a dummy hash for unknown accounts.
     const hashToVerify =
       user?.passwordHash ?? dummyPasswordHash;
-
+  
     const passwordMatches =
       await passwordVerifier(
         password,
         hashToVerify
       );
-
-    // Keep authentication failures generic.
+  
     if (
       !user ||
       !passwordMatches ||
@@ -154,43 +160,86 @@ export function createAuthService({
     ) {
       throw invalidCredentials();
     }
-
-    const updateData = {
-      lastLoginAt: now(),
-    };
-
-    // Upgrade the stored hash only after
-    // successful credential verification.
+  
+    // Prepare any password hash upgrade before
+    // opening the database transaction.
+    const updateData = {};
+  
     const shouldRehash =
       await passwordRehashChecker(
         user.passwordHash
       );
-
+  
     if (shouldRehash) {
       updateData.passwordHash =
         await passwordHasher(password);
     }
-
-    // Atomically check that the credentials
-    // and account status have not changed.
-    const updatedUsers =
-      await db.user.updateManyAndReturn({
-        where: {
-          id: user.id,
-          passwordHash: user.passwordHash,
-          status: "ACTIVE",
+  
+    // Atomically update the user and create a session.
+    return db.$transaction(async (tx) => {
+      const loginAt = now();
+  
+      const updatedUsers =
+        await tx.user.updateManyAndReturn({
+          where: {
+            id: user.id,
+            passwordHash: user.passwordHash,
+            status: "ACTIVE",
+          },
+  
+          data: {
+            ...updateData,
+            lastLoginAt: loginAt,
+          },
+  
+          select: publicUserSelect,
+        });
+  
+      if (updatedUsers.length !== 1) {
+        throw invalidCredentials();
+      }
+  
+      const authenticatedUser = updatedUsers[0];
+  
+      const tokens = tokenIssuer(
+        authenticatedUser.id,
+        {
+          issuedAt: loginAt,
+        }
+      );
+  
+      const tokenHash = refreshTokenHasher(
+        tokens.refreshToken
+      );
+  
+      await tx.refreshToken.create({
+        data: {
+          id: tokens.refreshTokenId,
+  
+          userId: authenticatedUser.id,
+  
+          tokenHash,
+  
+          familyId: tokens.familyId,
+  
+          expiresAt: tokens.refreshExpiresAt,
         },
-
-        data: updateData,
-
-        select: publicUserSelect,
       });
-
-    if (updatedUsers.length !== 1) {
-      throw invalidCredentials();
-    }
-
-    return updatedUsers[0];
+  
+      return {
+        user: authenticatedUser,
+  
+        accessToken: tokens.accessToken,
+  
+        refreshToken: tokens.refreshToken,
+  
+        accessExpiresInSeconds:
+          tokens.accessExpiresInSeconds,
+  
+        refreshExpiresAt:
+          tokens.refreshExpiresAt,
+      };
+    });
   }
 
 

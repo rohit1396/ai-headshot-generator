@@ -24,6 +24,12 @@ import {
   authConcurrencyLimiter,
 } from "../middleware/authConcurrency.middleware.js";
 
+import {
+  requireAuthOrigin,
+  requireJson,
+  preventAuthCaching,
+} from "../middleware/authRequest.middleware.js";
+
 const router = Router();
 
 router.post(
@@ -36,7 +42,10 @@ router.post(
 
 router.post(
   "/login",
+  preventAuthCaching,
   loginRateLimiter,
+  requireAuthOrigin,
+  requireJson,
   validateBody(validateLoginInput),
   authConcurrencyLimiter,
   login
