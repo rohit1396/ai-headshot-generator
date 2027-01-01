@@ -75,7 +75,7 @@ app.use(
       "RateLimit-Policy",
     ],
 
-    credentials: false,
+    credentials: true,
 
     maxAge: 600,
   })

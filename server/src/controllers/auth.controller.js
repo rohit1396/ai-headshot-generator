@@ -1,8 +1,11 @@
-
 import {
   registerUser,
-  loginUser,
+  loginUser as loginUserService,
 } from "../services/auth.service.js";
+
+import {
+  setRefreshTokenCookie,
+} from "../utils/authCookies.js";
 
 export async function register(req, res, next) {
   try {
@@ -13,6 +16,7 @@ export async function register(req, res, next) {
     return res.status(201).json({
       success: true,
       message: "User registered successfully",
+
       data: {
         user,
       },
@@ -26,15 +30,31 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
-    const user = await loginUser(
+    const {
+      user,
+      accessToken,
+      refreshToken,
+      accessExpiresInSeconds,
+      refreshExpiresAt,
+    } = await loginUserService(
       req.validatedBody
+    );
+
+    setRefreshTokenCookie(
+      res,
+      refreshToken,
+      refreshExpiresAt
     );
 
     return res.status(200).json({
       success: true,
-      message: "Credentials verified successfully",
+      message: "Login successful",
+
       data: {
         user,
+        accessToken,
+        tokenType: "Bearer",
+        expiresIn: accessExpiresInSeconds,
       },
     });
   } catch (error) {
