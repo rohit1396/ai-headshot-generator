@@ -9,6 +9,7 @@ import AppError from "../../src/utils/AppError.js";
 import {
   validateRegistrationInput,
   normalizeEmail,
+  validateLoginInput,
 } from "../../src/validators/auth.validator.js";
 
 const validInput = {
@@ -173,3 +174,108 @@ test("rejects null request bodies", () => {
     ZodError
   );
 });
+
+
+const validLoginInput = {
+  email: "test@example.com",
+  password: "A fictional secure passphrase",
+};
+
+test("accepts valid login input", () => {
+  assert.deepEqual(
+    validateLoginInput(validLoginInput),
+    validLoginInput
+  );
+});
+
+test("normalizes login email", () => {
+  const result = validateLoginInput({
+    ...validLoginInput,
+    email: "  TEST@Example.COM  ",
+  });
+
+  assert.equal(
+    result.email,
+    "test@example.com"
+  );
+});
+
+test("preserves login password whitespace", () => {
+  const password = "  fictional password  ";
+
+  const result = validateLoginInput({
+    ...validLoginInput,
+    password,
+  });
+
+  assert.equal(result.password, password);
+});
+
+test("accepts legacy short passwords for verification", () => {
+  const result = validateLoginInput({
+    ...validLoginInput,
+    password: "legacy",
+  });
+
+  assert.equal(result.password, "legacy");
+});
+
+test("rejects empty login passwords", () => {
+  assert.throws(
+    () => validateLoginInput({
+      ...validLoginInput,
+      password: "",
+    }),
+    ZodError
+  );
+});
+
+test("rejects oversized login passwords", () => {
+  assert.throws(
+    () => validateLoginInput({
+      ...validLoginInput,
+      password: "a".repeat(129),
+    }),
+    ZodError
+  );
+});
+
+test("rejects invalid login email", () => {
+  assert.throws(
+    () => validateLoginInput({
+      ...validLoginInput,
+      email: "invalid-email",
+    }),
+    ZodError
+  );
+});
+
+test("rejects missing login password", () => {
+  assert.throws(
+    () => validateLoginInput({
+      email: validLoginInput.email,
+    }),
+    ZodError
+  );
+});
+
+test("rejects non-string login passwords", () => {
+  assert.throws(
+    () => validateLoginInput({
+      ...validLoginInput,
+      password: 123456,
+    }),
+    ZodError
+  );
+});
+
+test("rejects unauthorized login fields", () => {
+  assert.throws(
+    () => validateLoginInput({
+      ...validLoginInput,
+      role: "ADMIN",
+    }),
+    ZodError
+  );
+});
+

@@ -47,3 +47,41 @@ export function validateRegistrationInput(input) {
 
   return data;
 }
+
+
+const loginSchema = z.strictObject({
+  email: z
+    .string({
+      error: "Email is required",
+    })
+    .transform(normalizeEmail)
+    .pipe(
+      z
+        .email({
+          error: "Please provide a valid email address",
+        })
+        .max(
+          254,
+          "Email must not exceed 254 characters"
+        )
+    ),
+
+  password: z
+    .string({
+      error: "Password must be a string",
+    })
+    .min(1, "Password is required")
+    .refine(
+      (password) =>
+        Array.from(password).length <= 128,
+      {
+        message:
+          "Password must not exceed 128 characters",
+      }
+    ),
+});
+
+export function validateLoginInput(input) {
+  return loginSchema.parse(input);
+}
+

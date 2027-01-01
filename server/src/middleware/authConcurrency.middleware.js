@@ -1,16 +1,25 @@
 
 import AppError from "../utils/AppError.js";
 
-export function createRegistrationConcurrencyLimiter(
+export function createAuthConcurrencyLimiter(
   maxConcurrent = 2
 ) {
+  if (
+    !Number.isInteger(maxConcurrent) ||
+    maxConcurrent < 1
+  ) {
+    throw new Error(
+      "Invalid authentication concurrency limit"
+    );
+  }
+
   let activeRequests = 0;
 
   return (req, res, next) => {
     if (activeRequests >= maxConcurrent) {
       return next(
         new AppError(
-          "Registration is temporarily busy. Please try again.",
+          "Authentication is temporarily busy. Please try again.",
           503
         )
       );
@@ -20,7 +29,7 @@ export function createRegistrationConcurrencyLimiter(
 
     let released = false;
 
-    req.releaseRegistrationSlot = () => {
+    req.releaseAuthSlot = () => {
       if (released) {
         return;
       }
@@ -33,5 +42,5 @@ export function createRegistrationConcurrencyLimiter(
   };
 }
 
-export const registrationConcurrencyLimiter =
-  createRegistrationConcurrencyLimiter();
+export const authConcurrencyLimiter =
+  createAuthConcurrencyLimiter(2);
