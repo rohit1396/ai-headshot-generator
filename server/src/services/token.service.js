@@ -56,6 +56,7 @@ import {
     {
       issuedAt = new Date(),
       familyId = randomUUID(),
+      refreshExpiresAt,
     } = {}
   ) {
     if (!isUuid(userId) || !isUuid(familyId)) {
@@ -75,6 +76,52 @@ import {
       throw new Error("Invalid token issuance time");
     }
   
+    const defaultRefreshExpiration =
+      issuedAtSeconds +
+      jwtConfig.refreshTtlSeconds;
+  
+    let refreshExpiration =
+      defaultRefreshExpiration;
+  
+    // Preserve the original session deadline
+    // during refresh token rotation.
+    if (refreshExpiresAt !== undefined) {
+      if (
+        !(refreshExpiresAt instanceof Date) ||
+        !Number.isFinite(
+          refreshExpiresAt.getTime()
+        )
+      ) {
+        throw new Error(
+          "Invalid refresh expiration"
+        );
+      }
+  
+      refreshExpiration = Math.min(
+        defaultRefreshExpiration,
+  
+        Math.floor(
+          refreshExpiresAt.getTime() / 1000
+        )
+      );
+    }
+  
+    const refreshTtlSeconds =
+      refreshExpiration - issuedAtSeconds;
+  
+    if (refreshTtlSeconds <= 0) {
+      throw new Error(
+        "Session has already expired"
+      );
+    }
+  
+    // Do not issue an access token that outlives
+    // the remaining session lifetime.
+    const accessTtlSeconds = Math.min(
+      jwtConfig.accessTtlSeconds,
+      refreshTtlSeconds
+    );
+  
     const accessTokenId = randomUUID();
     const refreshTokenId = randomUUID();
   
@@ -89,7 +136,7 @@ import {
       secret: jwtConfig.accessSecret,
       audience: jwtConfig.accessAudience,
   
-      expiresIn: jwtConfig.accessTtlSeconds,
+      expiresIn: accessTtlSeconds,
       issuedAtSeconds,
     });
   
@@ -104,7 +151,7 @@ import {
       secret: jwtConfig.refreshSecret,
       audience: jwtConfig.refreshAudience,
   
-      expiresIn: jwtConfig.refreshTtlSeconds,
+      expiresIn: refreshTtlSeconds,
       issuedAtSeconds,
     });
   
@@ -117,13 +164,10 @@ import {
       familyId,
   
       accessExpiresInSeconds:
-        jwtConfig.accessTtlSeconds,
+        accessTtlSeconds,
   
       refreshExpiresAt: new Date(
-        (
-          issuedAtSeconds +
-          jwtConfig.refreshTtlSeconds
-        ) * 1000
+        refreshExpiration * 1000
       ),
     };
   }

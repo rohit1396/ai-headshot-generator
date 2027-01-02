@@ -55,6 +55,25 @@ export function createLoginRateLimiter({
   });
 }
 
+export const refreshRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+
+  limit: 20,
+
+  standardHeaders: "draft-7",
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+
+    code: "REFRESH_RATE_LIMITED",
+
+    message:
+      "Too many refresh attempts. Try again later.",
+  },
+});
+
 export const registrationRateLimiter =
   createRegistrationRateLimiter();
 
