@@ -74,6 +74,25 @@ export const refreshRateLimiter = rateLimit({
   },
 });
 
+export const logoutRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+
+  limit: 20,
+
+  standardHeaders: "draft-7",
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+
+    code: "LOGOUT_RATE_LIMITED",
+
+    message:
+      "Too many logout attempts. Try again later.",
+  },
+});
+
 export const registrationRateLimiter =
   createRegistrationRateLimiter();
 

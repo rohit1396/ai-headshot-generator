@@ -12,6 +12,11 @@ import {
   refreshSession,
 } from "../services/refresh.service.js";
 
+import {
+  logoutSession,
+  logoutAllSessions,
+} from "../services/logout.service.js";
+
 import jwtConfig from "../config/jwt.config.js";
 
 export async function register(req, res, next) {
@@ -105,6 +110,52 @@ export async function refresh(req, res, next) {
         expiresIn: accessExpiresInSeconds,
       },
     });
+  } catch (error) {
+    if (error?.statusCode === 401) {
+      clearRefreshTokenCookie(res);
+    }
+
+    return next(error);
+  }
+}
+
+export async function logout(
+  req,
+  res,
+  next
+) {
+  try {
+    const refreshToken =
+      req.cookies?.[
+        jwtConfig.refreshCookieName
+      ];
+
+    await logoutSession(refreshToken);
+
+    clearRefreshTokenCookie(res);
+
+    return res.status(204).end();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function logoutAll(
+  req,
+  res,
+  next
+) {
+  try {
+    const refreshToken =
+      req.cookies?.[
+        jwtConfig.refreshCookieName
+      ];
+
+    await logoutAllSessions(refreshToken);
+
+    clearRefreshTokenCookie(res);
+
+    return res.status(204).end();
   } catch (error) {
     if (error?.statusCode === 401) {
       clearRefreshTokenCookie(res);

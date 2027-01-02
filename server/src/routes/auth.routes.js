@@ -4,6 +4,8 @@ import {
   register,
   login,
   refresh,
+  logout,
+  logoutAll,
 } from "../controllers/auth.controller.js";
 
 import {
@@ -19,6 +21,7 @@ import {
   registrationRateLimiter,
   loginRateLimiter,
   refreshRateLimiter,
+  logoutRateLimiter,
 } from "../middleware/authRateLimit.middleware.js";
 
 import {
@@ -38,7 +41,9 @@ router.post(
 
   registrationRateLimiter,
 
-  validateBody(validateRegistrationInput),
+  validateBody(
+    validateRegistrationInput
+  ),
 
   authConcurrencyLimiter,
 
@@ -70,10 +75,35 @@ router.post(
   refreshRateLimiter,
 
   requireAuthOrigin,
-
   requireJson,
 
   refresh
+);
+
+router.post(
+  "/logout",
+
+  preventAuthCaching,
+
+  logoutRateLimiter,
+
+  requireAuthOrigin,
+  requireJson,
+
+  logout
+);
+
+router.post(
+  "/logout-all",
+
+  preventAuthCaching,
+
+  logoutRateLimiter,
+
+  requireAuthOrigin,
+  requireJson,
+
+  logoutAll
 );
 
 export default router;
