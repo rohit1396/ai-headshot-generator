@@ -1,9 +1,9 @@
-
 import { Router } from "express";
 
 import {
   register,
   login,
+  refresh,
 } from "../controllers/auth.controller.js";
 
 import {
@@ -18,6 +18,7 @@ import {
 import {
   registrationRateLimiter,
   loginRateLimiter,
+  refreshRateLimiter,
 } from "../middleware/authRateLimit.middleware.js";
 
 import {
@@ -34,21 +35,45 @@ const router = Router();
 
 router.post(
   "/register",
+
   registrationRateLimiter,
+
   validateBody(validateRegistrationInput),
+
   authConcurrencyLimiter,
+
   register
 );
 
 router.post(
   "/login",
+
   preventAuthCaching,
+
   loginRateLimiter,
+
   requireAuthOrigin,
   requireJson,
+
   validateBody(validateLoginInput),
+
   authConcurrencyLimiter,
+
   login
+);
+
+router.post(
+  "/refresh",
+
+  preventAuthCaching,
+
+  refreshRateLimiter,
+
+  requireAuthOrigin,
+
+  requireJson,
+
+  refresh
 );
 
 export default router;

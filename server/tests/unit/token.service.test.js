@@ -236,3 +236,56 @@ import {
       { statusCode: 401 }
     );
   });
+
+  test("preserves the original session deadline during rotation", () => {
+    const userId = randomUUID();
+  
+    const issuedAt = new Date(
+      Math.floor(Date.now() / 1000) * 1000
+    );
+  
+    const originalTokens = createTokenPair(
+      userId,
+  
+      { issuedAt }
+    );
+  
+    const replacementIssuedAt = new Date(
+      originalTokens.refreshExpiresAt.getTime() -
+        30000
+    );
+  
+    const replacementTokens = createTokenPair(
+      userId,
+  
+      {
+        issuedAt: replacementIssuedAt,
+  
+        familyId: originalTokens.familyId,
+  
+        refreshExpiresAt:
+          originalTokens.refreshExpiresAt,
+      }
+    );
+  
+    assert.equal(
+      replacementTokens.familyId,
+      originalTokens.familyId
+    );
+  
+    assert.notEqual(
+      replacementTokens.refreshTokenId,
+      originalTokens.refreshTokenId
+    );
+  
+    assert.equal(
+      replacementTokens.refreshExpiresAt.getTime(),
+  
+      originalTokens.refreshExpiresAt.getTime()
+    );
+  
+    assert.equal(
+      replacementTokens.accessExpiresInSeconds,
+      30
+    );
+  });

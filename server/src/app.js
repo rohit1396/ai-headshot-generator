@@ -22,6 +22,8 @@ import {
   apiLimiter,
 } from "./middleware/rateLimit.middleware.js";
 
+import cookieParser from "cookie-parser";
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -122,6 +124,9 @@ app.get("/", (req, res) => {
     version: "v1",
   });
 });
+
+// Parse cookies.
+app.use(cookieParser());
 
 
 // Register versioned API routes.
